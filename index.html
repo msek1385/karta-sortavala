@@ -513,7 +513,6 @@ function polePopup(p){
    ${p.embed?`<div class="view-only">Тип закладной детали фундамента: <b>${esc(p.embed)}</b></div>`:""}
    ${p.bracket?`<div class="view-only">Тип кронштейна: <b>${esc(p.bracket)}</b></div>`:""}
    <div class="view-only">Источник питания: ${tpTxt}</div>
-   ${p.joint?`<div class="view-only">Совместный подвес: <b>${esc(p.joint)}</b></div>`:""}
    ${p.crown?`<div class="view-only">Требуется кронирование: <b>${esc(p.crown)}</b></div>`:""}
    ${p.note?`<div class="view-only">Примечание: ${esc(p.note).replace(/\n/g,"<br>")}</div>`:""}
    <div class="edit-only">
@@ -522,7 +521,6 @@ function polePopup(p){
      <label class="pp-k">Тип закладной детали фундамента${listSelect("em",EMBED_TYPES,p.embed,"— не указан —")}</label>
      <label class="pp-k">Тип кронштейна${listSelect("br",BRACKET_TYPES,p.bracket,"— не указан —")}</label>
      <label class="pp-k">Источник питания<select class="sel"><option value="">${p.linkAuto?"— не указан (сейчас ближайшая: "+esc(tpLabel(S.pts.find(t=>t.id===p.link)))+") —":"— не указан —"}</option>${tps.map(t=>`<option value="${esc(t.id)}"${t.id===cur?" selected":""}>${esc(tpLabel(t))}</option>`).join("")}</select></label>
-     <label class="pp-k">Совместный подвес${ynSelect("js",p.joint)}</label>
      <label class="pp-k">Требуется кронирование${ynSelect("cr",p.crown)}</label>
      <label class="pp-k">Цвет опоры${colorField(p)}</label>
      <label class="pp-k">Примечание<textarea class="nt">${esc(p.note||"")}</textarea></label>
@@ -533,7 +531,7 @@ function polePopup(p){
      <div class="pp-row"><button class="ok">Применить</button><button class="ln">Провести линию</button><button class="del">Удалить</button></div>
    </div>`;
   div.querySelector(".ok").onclick=()=>{p.name=div.querySelector(".nm").value.trim();p.ptype=div.querySelector(".pt").value;p.note=div.querySelector(".nt").value.trim();
-    const j=div.querySelector(".js").value.trim();if(j)p.joint=j;else delete p.joint; // пустое поле не храним
+    // «Совместный подвес» убран из карточки по просьбе Marina 09.12.2026; p.joint в данных не трогаем
     const k=div.querySelector(".cr").value;if(k)p.crown=k;else delete p.crown;
     const b=div.querySelector(".br").value;if(b)p.bracket=b;else delete p.bracket;
     const em=div.querySelector(".em").value;if(em)p.embed=em;else delete p.embed;
@@ -939,7 +937,7 @@ const OP1_FILL="#9AA0A6", OP1_EDGE="#5F6368"; // обычные опоры из 
 const SKAL_ICON=L.divIcon({className:"skal-wrap",html:`<svg class="skal-svg" viewBox="0 0 16 16" width="14" height="14"><circle cx="8" cy="8" r="6.6" fill="#fff" stroke="#E00000" stroke-width="1.8"/><path d="M4.8 4.8L11.2 11.2M11.2 4.8L4.8 11.2" stroke="#E00000" stroke-width="1.8" stroke-linecap="round"/></svg>`,iconSize:[0,0]});
 function op1Popup(q,rock){const tp=/^\d+$/.test(q.tp)?"ТП №"+q.tp:q.tp;
   return `<div class="pp-h">${rock?"Опора (скальник)":"Опора"} ${esc(q.id)}</div><div>Источник питания: ${esc(tp)}</div>`
-    +`<div>Тип фундамента: ${rock?"":esc(q.f||"")}</div><div>Совместный подвес: ${q.js?"да":q.js===0?"нет":""}</div>`
+    +`<div>Тип фундамента: ${rock?"":esc(q.f||"")}</div>` // «Совместный подвес» убран из карточки по просьбе Marina 09.12.2026
     +`${q.note?`<div>Примечание: ${esc(q.note)}</div>`:""}<div class="pp-k">Координаты: ${q.lat.toFixed(6)}, ${q.lon.toFixed(6)}</div>`}
 let NETS=null,NETS_IV=null;
 async function openNets(env){ // расшифровка тем же паролем, что и карта; ключ берём готовый, если соль та же
