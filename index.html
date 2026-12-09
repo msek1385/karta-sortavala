@@ -220,7 +220,6 @@ body[data-role="view"] .edit-only,body[data-role="local"] .site-only,body:not([d
       <span class="net-lg lg-ic" data-net="skal" hidden><svg class="skal-svg" viewBox="0 0 16 16" width="14" height="14"><circle cx="8" cy="8" r="6.6" fill="#fff" stroke="#E00000" stroke-width="1.8"/><path d="M4.8 4.8L11.2 11.2M11.2 4.8L4.8 11.2" stroke="#E00000" stroke-width="1.8" stroke-linecap="round"/></svg></span><span class="net-lg" data-net="skal" hidden>Опора освещения (скальник)</span>
       <span class="lg-sq"></span><span>ТП / КТП</span>
       <span class="lg-l" style="border-color:#006BA6"></span><span>Линия электропередачи</span>
-      <span class="lg-l" style="border-color:#FF0000;border-top-width:4px"></span><span>Совместный подвес</span>
       <span class="lg-l net-lg" data-net="heat" style="border-color:#D9480F;border-top-width:3px" hidden></span><span class="net-lg" data-net="heat" hidden>Тепловая сеть</span>
       <span class="lg-ld net-lg" data-net="heat" style="border-color:#D9480F" hidden></span><span class="net-lg" data-net="heat" hidden>Тепловая сеть по топоплану</span>
       <span class="lg-l net-lg" data-net="water" style="border-color:#0C8599" hidden></span><span class="net-lg" data-net="water" hidden>Водопровод</span>
@@ -292,7 +291,7 @@ const msg=(t,err)=>{const m=$("msg");m.textContent=t;m.className="msg"+(err?" er
 function hue(str){let h=0;for(const c of String(str))h=(h*31+c.charCodeAt(0))>>>0;return h%360}
 const tpColor=tp=>`hsl(${hue(tp.id)} 70% 42%)`;
 const POLE_COLOR="#006BA6"; // PANTONE 307 C: опоры освещения и трассы по опорам
-const JOINT_COLOR="#FF0000"; // ярко-красный, отличается от теплосети #D9480F: участки с совместным подвесом (линия между опорами с «Совместный подвес: да» или от ТП к такой опоре)
+const JOINT_COLOR=POLE_COLOR; // с 09.12.2026 по просьбе Marina синий, как трасса (раньше ярко-красный #FF0000): участки с совместным подвесом 2 этапа (линия между опорами с «Совместный подвес: да» или от ТП к такой опоре) и линии СИП 1 этапа; строки в «Условных обозначениях» нет
 const isJointPt=p=>String(p.joint||"").trim().toLowerCase()==="да";
 const isJointEdge=e=>isJointPt(e.child)&&(e.parent.kind==="tp"||isJointPt(e.parent));
 // Цвет опоры из файла (столбец «Цвет опоры»): известные цвета PANTONE или #rrggbb; иначе — основной цвет опор
