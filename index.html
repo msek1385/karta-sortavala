@@ -291,7 +291,7 @@ const msg=(t,err)=>{const m=$("msg");m.textContent=t;m.className="msg"+(err?" er
 function hue(str){let h=0;for(const c of String(str))h=(h*31+c.charCodeAt(0))>>>0;return h%360}
 const tpColor=tp=>`hsl(${hue(tp.id)} 70% 42%)`;
 const POLE_COLOR="#006BA6"; // PANTONE 307 C: опоры освещения и трассы по опорам
-const JOINT_COLOR=POLE_COLOR; // с 09.12.2026 по просьбе Marina синий, как трасса (раньше ярко-красный #FF0000): участки с совместным подвесом 2 этапа (линия между опорами с «Совместный подвес: да» или от ТП к такой опоре) и линии СИП 1 этапа; строки в «Условных обозначениях» нет
+// JOINT_COLOR убран 09.12.2026: участки совместного подвеса 2 этапа по просьбе Marina больше не выделяются (поле joint в данных осталось)
 const isJointPt=p=>String(p.joint||"").trim().toLowerCase()==="да";
 const isJointEdge=e=>isJointPt(e.child)&&(e.parent.kind==="tp"||isJointPt(e.parent));
 // Цвет опоры из файла (столбец «Цвет опоры»): известные цвета PANTONE или #rrggbb; иначе — основной цвет опор
@@ -419,8 +419,8 @@ function render(){
   const showOther=$("cOtherPoles").checked, ls=$("sLinks").value;
   if(ls==="tree"&&$("cPoles").checked&&$("cLines").checked)for(const e of traceEdges()){ // галочка «Линии электропередачи» прячет линии вместе с совместным подвесом
     const dim=selTp&&!inSel(e.child), sel=selEdge===edgeKey(e);
-    const j=isJointEdge(e);
-    const line=L.polyline(e.coords,{color:j?JOINT_COLOR:POLE_COLOR,weight:sel?5:j?4:2,opacity:dim?.15:.85,dashArray:e.child.linkAuto?"4 4":null,interactive:edit});
+    const line=L.polyline(e.coords,{color:POLE_COLOR,weight:sel?5:2, // с 09.12.2026 по просьбе Marina участки совместного подвеса не выделяются: все линии тонкие
+     opacity:dim?.15:.85,dashArray:e.child.linkAuto?"4 4":null,interactive:edit});
     if(edit)line.on("click",ev=>{L.DomEvent.stop(ev);if(mode)return;selectEdge(e)});
     line.addTo(gLinks);
   }
@@ -972,7 +972,7 @@ function dupTp(t){const k=Math.cos(61.7*Math.PI/180)*111320; // ТП из фай
 function drawOp1(){ // опоры и ТП из файла 03.11: участки совместного подвеса, серые опоры, скальник, подписи ТП
   const poles=$("cPoles").checked, skal=netOn("skal");
   if(poles&&$("cLines").checked)for(const q of NETS.op1j||[])
-    L.polyline(q.c,{color:JOINT_COLOR,weight:4,opacity:.85})
+    L.polyline(q.c,{color:POLE_COLOR,weight:2,opacity:.85}) // линии СИП 1 этапа тонкие, как линии 2 этапа (Marina 09.12)
       .on("click",e=>{if(mode)return;L.popup().setLatLng(e.latlng).setContent(`<div class="pp-h">${esc(q.k||"Совместный подвес")}</div><div>${esc(q.a)} — ${esc(q.b)}</div>${q.m?`<div>Длина: ${String(q.m).replace(".",",")} м</div>`:""}${q.s?`<div>Статус: ${esc(q.s)}</div>`:""}${q.v?`<div>Примечание: ${esc(q.v)}</div>`:""}`).openOn(map)})
       .addTo(gNets);
   if(poles)for(const q of NETS.op1||[])
