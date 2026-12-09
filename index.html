@@ -923,7 +923,9 @@ async function gh(url,opt={}){return fetch(API+url,{cache:"no-store",...opt,head
    До 09.12 op1 и skal — опоры и ТП из файла Marina «Сортавала_экспорт_ТП_опоры_гравит_фундамент.geojson» (03.11.2026, только просмотр):
    op1 — обычные опоры (серые кружки, видны вместе с галочкой «Опоры освещения»), skal — опоры на гравитационном фундаменте (скальный грунт),
    слой «Опоры (скальник)», красный кружок с крестиком, тип фундамента в карточке пуст, примечание «скальник» (по просьбе Marina 03.11); у опоры id, lat, lon, tp — ТП, js — совместный подвес, f — тип фундамента (серые: стандартные ЗФ-24/8/Д310-2,5-б, анкерные ЗФ-30/8/Д380-2,5-б, по Marina 03.11), note — примечание.
-   op1tp — ТП из того же файла (n — название), op1j — участки совместного подвеса из файла «…_опоры_ТП_совм_подвеска.geojson» (a, b — опоры, c — точки, m — длина, м).
+   op1tp — ТП из того же файла (n — название). op1j с 09.12.2026 — 586 линий СИП из файла «Опоры и СИП» вместо участков совместного подвеса (по выбору Marina):
+   a, b — опоры, c — точки, m — длина, м, s — статус (протянут / не протянут / следующий этап), k — вид («СИП», «СИП, 2-я цепь»), v — примечание файла.
+   До 09.12 op1j — участки совместного подвеса из файла «…_опоры_ТП_совм_подвеска.geojson» (a, b, c, m), в карточке «Совместный подвес».
    Файл зашифрован тем же паролем, что и карта; при смене пароля перешифровывается вместе с ней. */
 const NETS_PATH="data/nets.json";
 const NET_LAYERS={ // цвет слоя; типы линий: название, пунктир, слой чертежа
@@ -974,7 +976,7 @@ function drawOp1(){ // опоры и ТП из файла 03.11: участки 
   const poles=$("cPoles").checked, skal=netOn("skal");
   if(poles&&$("cLines").checked)for(const q of NETS.op1j||[])
     L.polyline(q.c,{color:JOINT_COLOR,weight:4,opacity:.85})
-      .on("click",e=>{if(mode)return;L.popup().setLatLng(e.latlng).setContent(`<div class="pp-h">Совместный подвес</div><div>${esc(q.a)} — ${esc(q.b)}</div>${q.m?`<div>Длина: ${String(q.m).replace(".",",")} м</div>`:""}`).openOn(map)})
+      .on("click",e=>{if(mode)return;L.popup().setLatLng(e.latlng).setContent(`<div class="pp-h">${esc(q.k||"Совместный подвес")}</div><div>${esc(q.a)} — ${esc(q.b)}</div>${q.m?`<div>Длина: ${String(q.m).replace(".",",")} м</div>`:""}${q.s?`<div>Статус: ${esc(q.s)}</div>`:""}${q.v?`<div>Примечание: ${esc(q.v)}</div>`:""}`).openOn(map)})
       .addTo(gNets);
   if(poles)for(const q of NETS.op1||[])
     L.circleMarker([q.lat,q.lon],{radius:4.5,color:OP1_EDGE,weight:1.2,fillColor:OP1_FILL,fillOpacity:1})
