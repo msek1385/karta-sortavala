@@ -942,7 +942,7 @@ const TS3_PT="#AE3EC9";
 const OP1_FILL="#9AA0A6", OP1_EDGE="#5F6368"; // обычные опоры из файла 03.11: серые кружки (по просьбе Marina 03.11)
 const SKAL_ICON=L.divIcon({className:"skal-wrap",html:`<svg class="skal-svg" viewBox="0 0 16 16" width="14" height="14"><circle cx="8" cy="8" r="6.6" fill="#fff" stroke="#E00000" stroke-width="1.8"/><path d="M4.8 4.8L11.2 11.2M11.2 4.8L4.8 11.2" stroke="#E00000" stroke-width="1.8" stroke-linecap="round"/></svg>`,iconSize:[0,0]});
 function op1Popup(q,rock){const tp=/^\d+$/.test(q.tp)?"ТП №"+q.tp:q.tp;
-  return `<div class="pp-h">${rock?"Опора (скальник)":"Опора"} ${esc(q.id)}</div><div>Источник питания: ${esc(tp)}</div>`
+  return `<div class="pp-h">${rock?"Опора (скальник)":"Опора"} ${esc(q.id)}</div>${q.no?`<div>Номер опоры: <b>${q.no}</b></div>`:""}<div>Источник питания: ${esc(tp)}</div>` // no — сквозной номер 1–592 установленных опор (Marina 10.12.2026)
     +`<div>Тип фундамента: ${rock?"":esc(q.f||"")}</div>` // «Совместный подвес» убран из карточки по просьбе Marina 09.12.2026
     +`${q.note?`<div>Примечание: ${esc(q.note)}</div>`:""}<div class="pp-k">Координаты: ${q.lat.toFixed(6)}, ${q.lon.toFixed(6)}</div>`}
 let NETS=null,NETS_IV=null;
