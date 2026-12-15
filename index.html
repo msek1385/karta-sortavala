@@ -73,7 +73,7 @@ input[type=number]{width:70px;font:inherit;padding:3px 5px;border:1px solid var(
 .find-ctl a{width:auto!important;height:32px!important;line-height:32px!important;padding:0 10px;font-weight:600;color:#1d2524!important;border-bottom:0!important;border-left:1px solid #ccc;white-space:nowrap}
 .find-ctl a.x{padding:0 9px;font-weight:400}.find-ctl a[hidden]{display:none}
 .find-ctl .err{padding:4px 8px 6px;color:#c92a2a;font-size:12px;max-width:300px}.find-ctl .err[hidden]{display:none}
-@media (max-width:700px){.find-ctl input{width:150px}}
+.find-ctl a.open{display:none}
 .leaflet-popup-content textarea{width:100%;font:inherit;padding:4px;margin:4px 0;min-height:52px;resize:vertical}
 .leaflet-popup-content{font:13px/1.45 var(--sans);min-width:220px}
 .leaflet-popup-content select,.leaflet-popup-content input[type=text]{width:100%;font:inherit;padding:4px;margin:4px 0}
@@ -101,11 +101,39 @@ body[data-role="view"] .edit-only,body[data-role="local"] .site-only,body:not([d
 #lock form{width:100%;max-width:360px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:20px;display:flex;flex-direction:column;gap:10px}
 #lock input{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg)}
 #lock button{text-align:center}
+.mob-only{display:none}
+/* смартфон (просьба Marina 15.12.2026): карта на весь экран, панель — выдвижная шторка снизу, свёрнута до заголовка */
 @media (max-width:760px){
-  body{flex-direction:column}
-  #map{flex:1 1 55%;min-height:0}
-  #side{width:100%;height:45%;border-left:0;border-top:1px solid var(--line)}
+  body{flex-direction:column;height:100vh;height:100dvh;padding-bottom:64px}
+  #map{flex:1 1 auto;height:auto;min-height:0}
+  #side{position:fixed;left:0;right:0;bottom:0;z-index:1500;width:100%;height:auto;max-height:85vh;max-height:85dvh;border-left:0;border-top:1px solid var(--line);
+    border-radius:14px 14px 0 0;box-shadow:0 -2px 14px rgba(0,0,0,.25);padding:0 16px 20px;overflow-y:hidden;overscroll-behavior:contain;
+    transform:translateY(calc(100% - 64px));transition:transform .25s ease}
+  body.sheet-open #side{transform:none;overflow-y:auto}
+  #sideHead{position:sticky;top:0;z-index:2;background:var(--panel);display:flex;align-items:center;gap:10px;min-height:64px;padding:14px 0 8px;margin-bottom:-8px;cursor:pointer}
+  #sideHead::before{content:"";position:absolute;top:6px;left:50%;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:var(--line)}
+  #sideHead h1{flex:1;min-width:0;font-size:15px;line-height:1.25}
+  .mob-only{display:inline-block}
+  #sideTog{flex:none;white-space:nowrap;padding:8px 12px}
+  input,select,textarea{font-size:16px!important} /* иначе iPhone увеличивает страницу при вводе */
+  .find-ctl.min input,.find-ctl.min a:not(.open),.find-ctl.min .err{display:none!important}
+  .find-ctl.min a.open{display:flex!important;align-items:center;justify-content:center;width:34px!important;padding:0!important;border-left:0!important}
+  .find-ctl input{width:min(220px,calc(100vw - 170px))}
 }
+/* на сенсорном экране опору легче попасть пальцем: невидимая область вокруг значка */
+@media (pointer:coarse){.pole-wrap::after{content:"";position:absolute;left:-8px;top:-8px;right:-8px;bottom:-8px}}
+/* моё местоположение и короткие сообщения поверх карты: цвета фиксированные (тёмная тема не должна их менять) */
+.loc-ctl a{display:flex!important;align-items:center;justify-content:center;color:#1d2524!important;cursor:pointer}
+.loc-ctl a.on{color:#1A73E8!important}
+.loc-ctl a.wait svg{animation:meblink 1s infinite}
+@keyframes meblink{50%{opacity:.25}}
+.me-wrap{background:none;border:none}
+.me-dot{display:block;width:20px;height:20px;border-radius:50%;background:#1A73E8;border:3px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.25),0 1px 4px rgba(0,0,0,.45);box-sizing:border-box}
+#toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);z-index:1600;max-width:min(460px,calc(100% - 32px));background:#fff;color:#1d2524;
+  border-radius:8px;box-shadow:0 2px 12px rgba(0,0,0,.3);padding:9px 13px;font:13px/1.4 var(--sans);cursor:pointer}
+#toast.err{color:#b3261e}
+#toast[hidden]{display:none}
+@media (max-width:760px){#toast{bottom:76px}} /* над свёрнутой панелью */
 /* фото в карточке опоры (просьба Marina 15.12.2026): цвета фиксированные, как у карточки, чтобы не темнели в тёмной теме */
 .ph{margin:6px 0 4px;padding-top:6px;border-top:1px solid #e3e8e6}
 .ph[hidden]{display:none}
@@ -151,9 +179,11 @@ button.ph-t{width:64px;height:64px;padding:0;border:1px solid #c9d1cf;border-rad
   <button type="button" id="phvN" class="phv-nav" aria-label="Следующее фото">›</button>
   <div id="phvMsg" role="status"></div>
 </div>
+<div id="toast" role="status" hidden></div>
 <aside id="side">
-  <div>
+  <div id="sideHead">
     <h1>Наружное освещение г. Сортавала, этап 2</h1>
+    <button type="button" id="sideTog" class="mob-only" aria-expanded="false" aria-controls="side">Меню ▲</button>
   </div>
 
   <section id="acc" class="site-only">
@@ -302,7 +332,9 @@ const sat=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Worl
 const BASES={"Яндекс: схема":yMap,"Яндекс: спутник":ySat,"Яндекс: гибрид":yHyb,"OpenStreetMap":osm,"Спутник Esri":sat};
 let baseName="Яндекс: схема";try{const b=localStorage.getItem(BASE_KEY);if(BASES[b])baseName=b}catch(e){}
 const crsOf=l=>l.options.crs||L.CRS.EPSG3857;
-const map=L.map("map",{preferCanvas:true,renderer:L.canvas({tolerance:6}),crs:crsOf(BASES[baseName]),layers:[BASES[baseName]]}).setView(CENTER,14);
+const COARSE=matchMedia("(pointer:coarse)").matches; // сенсорный экран: линии и кружки ловятся щелчком дальше
+if(isMob())L.Popup.mergeOptions({maxHeight:Math.round(innerHeight*.6),autoPanPaddingTopLeft:L.point(8,56),autoPanPaddingBottomRight:L.point(8,16)}); // карточка не уходит под кнопки и прокручивается
+const map=L.map("map",{preferCanvas:true,renderer:L.canvas({tolerance:COARSE?12:6}),crs:crsOf(BASES[baseName]),layers:[BASES[baseName]]}).setView(CENTER,14);
 map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>'); // подпись Leaflet без флажка
 L.control.layers(BASES,null,{position:"topleft"}).addTo(map);
 map.on("baselayerchange",e=>{
@@ -323,7 +355,15 @@ const gPower=L.layerGroup().addTo(map), gLinks=L.layerGroup().addTo(map), gPoles
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const norm=s=>String(s??"").toLowerCase().replace(/ё/g,"е").replace(/[^a-zа-я0-9]/g,"");
-const msg=(t,err)=>{const m=$("msg");m.textContent=t;m.className="msg"+(err?" err":"")};
+function isMob(){return matchMedia("(max-width:760px)").matches}
+const sheetOpen=()=>document.body.classList.contains("sheet-open");
+const msg=(t,err)=>{const m=$("msg");m.textContent=t;m.className="msg"+(err?" err":"");if(isMob()&&!sheetOpen())toast(t,err)}; // на смартфоне при свёрнутой панели — всплывающей строкой над картой
+let toastT=0;
+function toast(t,err,ms){const e=$("toast");e.textContent=t;e.classList.toggle("err",!!err);e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{e.hidden=true},ms||(err?10000:5000))}
+$("toast").onclick=()=>{$("toast").hidden=true};
+function setSheet(open){document.body.classList.toggle("sheet-open",open);const b=$("sideTog");b.setAttribute("aria-expanded",open);b.textContent=open?"Карта ▼":"Меню ▲";
+  if(open)$("toast").hidden=true;else $("side").scrollTop=0}
+$("sideHead").onclick=()=>{if(isMob())setSheet(!sheetOpen())};
 function hue(str){let h=0;for(const c of String(str))h=(h*31+c.charCodeAt(0))>>>0;return h%360}
 const tpColor=tp=>`hsl(${hue(tp.id)} 70% 42%)`;
 const POLE_COLOR="#006BA6"; // PANTONE 307 C: опоры освещения и трассы по опорам
@@ -510,7 +550,7 @@ function tpList(){
 }
 $("tplist").addEventListener("click",e=>{const el=e.target.closest(".tpi");if(!el)return;const id=el.dataset.id;
   selTp=selTp===id?null:id;sel1=null;if(NETS)drawNets();render();
-  if(selTp){const pts=S.pts.filter(p=>p.id===id||(p.kind==="pole"&&p.lamp!==false&&inSel(p))).map(p=>[p.lat,p.lon]);map.fitBounds(L.latLngBounds(pts).pad(.2),{maxZoom:17})}});
+  if(selTp){const pts=S.pts.filter(p=>p.id===id||(p.kind==="pole"&&p.lamp!==false&&inSel(p))).map(p=>[p.lat,p.lon]);map.fitBounds(L.latLngBounds(pts).pad(.2),{maxZoom:17});if(isMob())setSheet(false)}});
 
 // Список «Тип опоры» (от Marina 25.10.2026). Прежние типы РД «ОГС 0,4-9» и «ОГС 0,4-7» Marina велела заменить на ОГС-400-8,0.
 // Другой тип у опоры остаётся в её списке отдельным пунктом.
@@ -764,7 +804,9 @@ function setMode(m){mode=mode===m?null:m;linkChild=null;selEdge=null;
   if(mode)msg({tp:"Щёлкните по карте, чтобы поставить ТП.",pole:"Щёлкните по карте, чтобы поставить опору.",link:"Щёлкните опору, к которой идёт линия, затем опору или ТП, от которой она идёт."}[mode]);
   if(typeof ED!=="undefined")render()}
 $("bAddPole").onclick=()=>setMode("pole");$("bAddTp").onclick=()=>setMode("tp");$("bLink").onclick=()=>setMode("link");
-map.on("click",e=>{if(selEdge&&!mode)return clearEdge();
+for(const id of ["bAddPole","bAddTp","bLink"])$(id).addEventListener("click",()=>{if(mode&&isMob())setSheet(false)});
+map.on("click",e=>{if(isMob()&&sheetOpen())setSheet(false);
+  if(selEdge&&!mode)return clearEdge();
   if(!mode)clearSrc(); // щелчок по пустому месту снимает выделение линии источника
   if(mode==="link"){if(linkChild){linkChild=null;render();msg("Выбор сброшен. Щёлкните опору, к которой идёт линия.")}return}
   if(!mode)return;const p={id:newId("m"),kind:mode,lat:+e.latlng.lat.toFixed(7),lon:+e.latlng.lng.toFixed(7),name:"",tp:"",note:"",src:"вручную"};
@@ -865,20 +907,57 @@ function findLL(lat,lon){
     +(bd<Infinity?`<div>Ближайшая опора или ТП в ${bd<1000?Math.round(bd)+" м":(bd/1000).toFixed(1).replace(".",",")+" км"}</div>`:"")).openOn(map);
   findCtl.x.hidden=false}
 const FindCtl=L.Control.extend({options:{position:"topright"},
-  onAdd(){const d=L.DomUtil.create("div","leaflet-bar find-ctl"),row=L.DomUtil.create("div","row",d);
+  onAdd(){const d=L.DomUtil.create("div","leaflet-bar find-ctl min"),row=L.DomUtil.create("div","row",d); // min — на смартфоне свёрнут в кнопку-лупу
+    const op=L.DomUtil.create("a","open",row);op.href="#";op.setAttribute("role","button");op.title="Поиск по координатам";op.setAttribute("aria-label","Поиск по координатам");
+    op.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15 15l6 6" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
     const inp=L.DomUtil.create("input","",row);inp.type="text";inp.placeholder="Координаты: 61.699360, 30.693671";inp.setAttribute("aria-label","Поиск по координатам");
     const go=L.DomUtil.create("a","",row);go.href="#";go.setAttribute("role","button");go.textContent="Найти";
     const x=L.DomUtil.create("a","x",row);x.href="#";x.setAttribute("role","button");x.title="Убрать метку";x.textContent="✕";x.hidden=true;
     const err=L.DomUtil.create("div","err",d);err.hidden=true;
     const run=()=>{const ll=parseLL(inp.value);inp.classList.toggle("bad",!ll);err.hidden=!!ll;
-      if(!ll){err.textContent="Не удалось прочитать координаты. Пример: 61.699360, 30.693671";return}findLL(ll[0],ll[1])};
+      if(!ll){err.textContent="Не удалось прочитать координаты. Пример: 61.699360, 30.693671";return}findLL(ll[0],ll[1]);if(isMob()){inp.blur();d.classList.add("min")}};
+    L.DomEvent.on(op,"click",ev=>{L.DomEvent.preventDefault(ev);d.classList.remove("min");inp.focus()});
+    L.DomEvent.on(inp,"blur",()=>setTimeout(()=>{if(isMob()&&!inp.value.trim()&&document.activeElement!==inp)d.classList.add("min")},250));
     L.DomEvent.disableClickPropagation(d);L.DomEvent.disableScrollPropagation(d);
     L.DomEvent.on(inp,"keydown",ev=>{ev.stopPropagation();if(ev.key==="Enter"){ev.preventDefault();run()}});
     L.DomEvent.on(inp,"input",()=>{inp.classList.remove("bad");err.hidden=true});
     L.DomEvent.on(go,"click",ev=>{L.DomEvent.preventDefault(ev);run()});
-    L.DomEvent.on(x,"click",ev=>{L.DomEvent.preventDefault(ev);gFind.clearLayers();map.closePopup();x.hidden=true;inp.value=""});
+    L.DomEvent.on(x,"click",ev=>{L.DomEvent.preventDefault(ev);gFind.clearLayers();map.closePopup();x.hidden=true;inp.value="";if(isMob())d.classList.add("min")});
     this.x=x;return d}});
 const findCtl=new FindCtl().addTo(map);
+/* ---------- моё местоположение (просьба Marina 15.12.2026) ----------
+   Кнопка справа внизу карты. Браузер спрашивает разрешение; синяя точка и круг точности обновляются, пока страница открыта.
+   Первое нажатие приближает карту к себе, следующие — возвращают к себе. Координаты никуда не отправляются и не сохраняются. */
+const gMe=L.layerGroup().addTo(map);
+const ME={watch:null,ll:null,acc:0,dot:null,ring:null,center:false};
+function meStop(){if(ME.watch!==null)navigator.geolocation.clearWatch(ME.watch);ME.watch=null;ME.ll=null;ME.dot=ME.ring=null;gMe.clearLayers();locCtl.btn.classList.remove("on","wait")}
+function meStart(){
+  if(!navigator.geolocation)return toast("Этот браузер не умеет определять местоположение.",true);
+  if(!window.isSecureContext)return toast("Местоположение работает только на https://lightmaps.ru.",true);
+  ME.center=true;locCtl.btn.classList.add("wait");
+  ME.watch=navigator.geolocation.watchPosition(mePos,meErr,{enableHighAccuracy:true,maximumAge:5000,timeout:30000})}
+function mePos(pos){const ll=[pos.coords.latitude,pos.coords.longitude],acc=pos.coords.accuracy||0;ME.ll=ll;ME.acc=acc;
+  locCtl.btn.classList.remove("wait");locCtl.btn.classList.add("on");
+  if(!ME.dot){ME.ring=L.circle(ll,{radius:acc,color:"#1A73E8",weight:1,opacity:.5,fillColor:"#1A73E8",fillOpacity:.12,interactive:false}).addTo(gMe);
+    ME.dot=L.marker(ll,{icon:L.divIcon({className:"me-wrap",html:'<span class="me-dot"></span>',iconSize:[20,20]}),zIndexOffset:3000,keyboard:false,title:"Вы здесь"})
+      .on("click",e=>{L.DomEvent.stop(e);meInfo()}).addTo(gMe)}
+  else{ME.dot.setLatLng(ll);ME.ring.setLatLng(ll).setRadius(acc)}
+  if(ME.center){ME.center=false;map.setView(ll,Math.max(map.getZoom(),17))}}
+function meErr(e){
+  if(e.code===1){meStop();toast("Сайту не разрешено определять местоположение. На iPhone: Настройки → Конфиденциальность и безопасность → Службы геолокации → Сайты Safari → «При использовании». На Android: разрешите доступ к местоположению для сайта в настройках браузера. Затем нажмите кнопку ещё раз.",true,15000);return}
+  if(ME.ll)return; // точка уже есть: временная потеря сигнала, ждём следующего обновления
+  meStop();toast(e.code===3?"Не удалось определить местоположение: нет сигнала. Проверьте, что геолокация включена, или попробуйте на улице.":"Не удалось определить местоположение. Проверьте, что геолокация включена в настройках телефона.",true)}
+function meInfo(){if(!ME.ll)return;const d=document.createElement("div");
+  d.innerHTML=`<div class="pp-h">Вы здесь</div><div>Точность: ±${Math.max(1,Math.round(ME.acc))} м</div><div class="pp-k">${ME.ll[0].toFixed(6)}, ${ME.ll[1].toFixed(6)}</div><div class="pp-row"><button type="button">Убрать с карты</button></div>`;
+  d.querySelector("button").onclick=()=>{map.closePopup();meStop()};openPopup(ME.ll,d)}
+const LocCtl=L.Control.extend({options:{position:"bottomright"},
+  onAdd(){const d=L.DomUtil.create("div","leaflet-bar loc-ctl"),a=L.DomUtil.create("a","",d);
+    a.href="#";a.setAttribute("role","button");a.title="Моё местоположение";a.setAttribute("aria-label","Показать моё местоположение");
+    a.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="3.5" fill="currentColor"/><circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 1.5v3.5M12 19v3.5M1.5 12h3.5M19 12h3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+    L.DomEvent.disableClickPropagation(d);
+    L.DomEvent.on(a,"click",ev=>{L.DomEvent.preventDefault(ev);if(ME.watch===null)meStart();else if(ME.ll)map.setView(ME.ll,Math.max(map.getZoom(),17))});
+    this.btn=a;return d}});
+const locCtl=new LocCtl().addTo(map);
 document.addEventListener("keydown",ev=>{ // Ctrl+Z при любой раскладке; в полях ввода работает обычная отмена набора
   if((ev.ctrlKey||ev.metaKey)&&!ev.shiftKey&&!ev.altKey&&ev.code==="KeyZ"&&!/^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName)&&canEdit()){ev.preventDefault();undo()}});
 
