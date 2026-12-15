@@ -459,16 +459,34 @@ function showEdgeBar(){
   edgeBar.querySelector(".ok").onclick=clearEdge;
 }
 document.addEventListener("keydown",ev=>{if(ev.key==="Escape"&&selEdge)clearEdge()});
+/* подтверждение перемещения (просьба Marina 15.12.2026): после перетаскивания опоры, ТП или изгиба линии — вопрос «… сюда?».
+   «Да» записывает новое место; «Нет», закрытие вопроса, щелчок по карте или другой опоре возвращают точку на место. */
+let movePend=null;
+function askMove(m,from,what,apply){
+  const to=m.getLatLng(), d=map.distance(from,to), div=document.createElement("div");
+  div.innerHTML=`<div class="pp-h">${esc(what)}</div><div class="pp-k">Сдвиг: ${d<1?"меньше 1 м":d<1000?Math.round(d)+" м":(d/1000).toFixed(2).replace(".",",")+" км"}</div>
+    <div class="pp-row"><button type="button" class="ok primary">Да, переместить</button><button type="button" class="no">Нет, вернуть</button></div>`;
+  const pend={m,from,done:false};movePend=pend;
+  div.querySelector(".ok").onclick=()=>{pend.done=true;movePend=null;map.closePopup();apply(to);render()};
+  div.querySelector(".no").onclick=()=>map.closePopup();
+  const pp=L.popup({maxWidth:300,minWidth:220,offset:[0,-4]}).setLatLng(to).setContent(div);
+  pp.on("remove",()=>{if(!pend.done){pend.done=true;m.setLatLng(from)}if(movePend===pend)movePend=null}); // не подтвердили — точка возвращается
+  pp.openOn(map)}
+function dragConfirm(m,what,apply){let from=null;
+  m.on("dragstart",()=>{let f=m.getLatLng();
+    if(movePend){const p=movePend;if(p.m===m){f=p.from;p.done=true}map.closePopup()} // ту же точку тянут ещё раз: вопрос будет один, от исходного места
+    from=f});
+  m.on("dragend",()=>askMove(m,from,what,apply))}
 function drawHandles(){
   const e=selEdge&&edgeOf(selEdge);if(!e)return;
   const box=(cls,sz=10)=>L.divIcon({className:"pole-wrap",html:`<span class="${cls}"></span>`,iconSize:[sz,sz]});
   e.coords.slice(1,-1).forEach((v,i)=>{
     const h=L.marker(v,{icon:box("vh"),draggable:true,zIndexOffset:2000,title:"Изгиб линии"}).addTo(gHandles);
-    h.on("dragend",()=>{const ll=h.getLatLng();viaOf(e)[i]=[+ll.lat.toFixed(7),+ll.lng.toFixed(7)];render()});
+    dragConfirm(h,"Переместить изгиб линии сюда?",ll=>{viaOf(e)[i]=[+ll.lat.toFixed(7),+ll.lng.toFixed(7)]});
     h.on("dblclick",ev=>{L.DomEvent.stop(ev);viaOf(e).splice(i,1);render()})});
   for(let i=0;i<e.coords.length-1;i++){const [a,b]=[e.coords[i],e.coords[i+1]];
     const h=L.marker([(a[0]+b[0])/2,(a[1]+b[1])/2],{icon:box("mh",12),draggable:true,zIndexOffset:1900,title:"Потяните, чтобы изогнуть линию"}).addTo(gHandles);
-    h.on("dragend",()=>{const ll=h.getLatLng();viaOf(e).splice(i,0,[+ll.lat.toFixed(7),+ll.lng.toFixed(7)]);render()})}
+    dragConfirm(h,"Изогнуть линию здесь?",ll=>{viaOf(e).splice(i,0,[+ll.lat.toFixed(7),+ll.lng.toFixed(7)])})}
 }
 function linkClick(p){
   if(!linkChild){if(p.kind!=="pole")return msg("Сначала щёлкните опору, к которой идёт линия.",true);
@@ -512,7 +530,7 @@ function render(){
       const cls="pole-ic"+(p.lamp===false?" other":"")+(dim?" dim":"")+(linkChild===p.id?" pick":"");
       const st=p.lamp===false?"":`background:${col};border-color:${dark}`; // опора закрашена своим цветом и без источника питания
       m=L.marker([p.lat,p.lon],{icon:L.divIcon({className:"pole-wrap",html:`<span class="${cls}" style="${st}"></span>`,iconSize:[12,12]}),draggable:true,title:p.name||p.ptype||"Опора"});
-      m.on("dragend",()=>{const ll=m.getLatLng();p.lat=+ll.lat.toFixed(7);p.lon=+ll.lng.toFixed(7);render()});
+      dragConfirm(m,"Переместить опору"+(p.name?" "+p.name:"")+" сюда?",ll=>{p.lat=+ll.lat.toFixed(7);p.lon=+ll.lng.toFixed(7)});
     }else m=L.circleMarker([p.lat,p.lon],{radius:p.lamp===false?3.5:5,color:p.lamp===false?"#8a8f99":dark,weight:1.2,
       fillColor:p.lamp===false?"#ffffff":col,fillOpacity:dim?.25:.95,opacity:dim?.3:1});
     m.on("click",ev=>{L.DomEvent.stop(ev);if(mode==="link")return linkClick(p);if(mode)return;if(p.link)pickSrc(p.link,null);else clearSrc();openPopup([p.lat,p.lon],polePopup(p))});
@@ -522,7 +540,7 @@ function render(){
     const n=S.pts.filter(p=>p.link===t.id).length;
     const ic=L.divIcon({className:"tp-wrap",html:`<span class="tp-icon" style="border-color:${tpColor(t)}">${esc(tpLabel(t))}</span>`,iconSize:[0,0]});
     const m=L.marker([t.lat,t.lon],{icon:ic,zIndexOffset:1000,title:tpLabel(t)+" · опор: "+n,draggable:edit});
-    m.on("dragend",()=>{const ll=m.getLatLng();t.lat=+ll.lat.toFixed(7);t.lon=+ll.lng.toFixed(7);render()});
+    if(edit)dragConfirm(m,"Переместить "+tpLabel(t)+" сюда?",ll=>{t.lat=+ll.lat.toFixed(7);t.lon=+ll.lng.toFixed(7)});
     m.on("click",ev=>{L.DomEvent.stop(ev);if(mode==="link")return linkClick(t);if(mode)return;openPopup([t.lat,t.lon],tpPopup(t))});
     m.addTo(gTp);
   }
