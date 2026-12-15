@@ -888,7 +888,7 @@ async function openDoc(obj){ // данные карты из файла; заш�
     if(pass){const doc=await tryDecrypt(obj,pass);
       if(doc){if(pass!==storedPass)keepPass(pass);$("lock").hidden=true;return doc}
       CR.pass="";CR.key=null;keepPass("")}
-    pass=await askPass(!pass?"":typed?"Пароль не подходит.":"Пароль карты сменился. Введите новый.");typed=true}}
+    pass=await askPass(typed?"Пароль не подходит.":"");typed=true}} // сохранённый пароль не подошёл — просто окно ввода, без надписи «Пароль карты сменился» (просьба Marina 15.12.2026)
 async function setPassword(pass){ // новая соль и ключ; данные с сайта перешифровываются и сохраняются
   const d=diff();if(d.n||d.lines)throw new Error("сначала сохраните правки на сайт");
   const rem=await fetchRemote(), nets=await fetchNets(); // инженерные сети расшифровываем, пока ключ ещё старый
