@@ -467,11 +467,14 @@ function askMove(m,from,what,apply){
   div.innerHTML=`<div class="pp-h">${esc(what)}</div><div class="pp-k">Сдвиг: ${d<1?"меньше 1 м":d<1000?Math.round(d)+" м":(d/1000).toFixed(2).replace(".",",")+" км"}</div>
     <div class="pp-row"><button type="button" class="ok primary">Да, переместить</button><button type="button" class="no">Нет, вернуть</button></div>`;
   const pend={m,from,done:false};movePend=pend;
-  div.querySelector(".ok").onclick=()=>{pend.done=true;movePend=null;map.closePopup();apply(to);render()};
+  div.querySelector(".ok").onclick=()=>{pend.done=true;movePend=null;map.closePopup();apply(to);render();autoSave()}; // у редактора сразу сохраняется на сайт (просьба Marina 15.12.2026)
   div.querySelector(".no").onclick=()=>map.closePopup();
   const pp=L.popup({maxWidth:300,minWidth:220,offset:[0,-4]}).setLatLng(to).setContent(div);
   pp.on("remove",()=>{if(!pend.done){pend.done=true;m.setLatLng(from)}if(movePend===pend)movePend=null}); // не подтвердили — точка возвращается
   pp.openOn(map)}
+let saving=false,saveAgain=false; // сохранения после перемещений идут по очереди
+async function autoSave(){if(ED.role!=="edit")return;if(saving){saveAgain=true;return}
+  saving=true;try{await saveRemote()}finally{saving=false;if(saveAgain){saveAgain=false;autoSave()}}}
 function dragConfirm(m,what,apply){let from=null;
   m.on("dragstart",()=>{let f=m.getLatLng();
     if(movePend){const p=movePend;if(p.m===m){f=p.from;p.done=true}map.closePopup()} // ту же точку тянут ещё раз: вопрос будет один, от исходного места
@@ -1302,9 +1305,10 @@ async function saveRemote(){
   const mine=new Map(S.pts.map(p=>[p.id,clean(p)])),myLines=S.lines;
   try{for(let attempt=0;;attempt++){
     const doc={updated:new Date().toISOString(),by:ED.login,pts:S.pts.map(clean),lines:S.lines};
+    const sentPts=doc.pts.map(p=>[p.id,JSON.stringify(p)]),sentLines=JSON.stringify(doc.lines); // что именно ушло на сайт: правки, сделанные во время сохранения, останутся несохранёнными
     const r=await gh(`/repos/${REPO}/contents/${DATA_PATH}`,{method:"PUT",headers:{"Content-Type":"application/json"},
       body:JSON.stringify({message:`Карта: изменено ${d.changed.length}, удалено ${d.deleted.length}${d.lines?", линии ЛЭП":""} (${ED.login})`,content:b64enc(await packDoc(doc)),...(ED.sha?{sha:ED.sha}:{})})});
-    if(r.ok){ED.sha=(await r.json()).content.sha;ED.updated=doc.updated;ED.by=doc.by;snapshot();render();if(attempt)histReset();accInfo();
+    if(r.ok){ED.sha=(await r.json()).content.sha;ED.updated=doc.updated;ED.by=doc.by;ED.base=new Map(sentPts);ED.baseLines=sentLines;render();if(attempt)histReset();accInfo();
       msg(`Сохранено. Зрители увидят изменения в течение нескольких минут.${attempt?" Правки другого редактора, сохранённые раньше, тоже учтены.":""}`);return}
     if((r.status===409||r.status===422)&&attempt<2){
       // Кто-то сохранил раньше: берём его версию и накладываем поверх только свои изменения
@@ -1328,7 +1332,7 @@ $("bCancel").onclick=()=>{$("fLogin").hidden=true;$("bLogin").hidden=false};
 $("fLogin").addEventListener("submit",async e=>{e.preventDefault();const t=$("tok").value.trim();if(!t)return;
   msg("Проверяю доступ…");try{await login(t);$("tok").value="";$("fLogin").hidden=true;$("bLogin").hidden=false;msg("Вы вошли как редактор. Правьте карту и нажмите «Сохранить на сайт».")}
   catch(err){ED.token="";msg("Войти не удалось: "+err.message+".",true)}});
-$("bSave").onclick=saveRemote;
+$("bSave").onclick=autoSave; // через ту же очередь, что и сохранение после перемещения
 $("bPass").onclick=()=>{$("fPass").hidden=false;$("bPass").hidden=true;$("np1").focus()};
 $("bPassCancel").onclick=()=>{$("fPass").hidden=true;$("bPass").hidden=false;$("np1").value=$("np2").value=""};
 $("fPass").addEventListener("submit",async e=>{e.preventDefault();const a=$("np1").value,b=$("np2").value;
