@@ -106,6 +106,30 @@ body[data-role="view"] .edit-only,body[data-role="local"] .site-only,body:not([d
   #map{flex:1 1 55%;min-height:0}
   #side{width:100%;height:45%;border-left:0;border-top:1px solid var(--line)}
 }
+/* фото в карточке опоры (просьба Marina 15.12.2026): цвета фиксированные, как у карточки, чтобы не темнели в тёмной теме */
+.ph{margin:6px 0 4px;padding-top:6px;border-top:1px solid #e3e8e6}
+.ph[hidden]{display:none}
+.ph-h{font-size:12px;color:#5d6b69;margin-bottom:4px}
+.ph-list{display:flex;flex-wrap:wrap;gap:4px}
+.ph-list:empty{display:none}
+button.ph-t{width:64px;height:64px;padding:0;border:1px solid #c9d1cf;border-radius:4px;background:#eef1f0;color:#5d6b69;cursor:zoom-in;overflow:hidden;text-align:center;font-size:12px}
+.ph-t img{width:100%;height:100%;object-fit:cover;display:block}
+.ph-add{position:relative;display:inline-block;margin-top:6px;font-size:13px;padding:5px 9px;border:1px solid #c9d1cf;border-radius:6px;background:#f3f5f4;color:#1d2524;cursor:pointer}
+.ph-add:hover{border-color:#0f6e64}
+.ph-add input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.ph-msg{font-size:12px;color:#5d6b69;margin-top:4px}.ph-msg:empty{display:none}.ph-msg.err{color:#b3261e}
+#phv{position:fixed;inset:0;z-index:4000;background:rgba(10,14,13,.94);display:flex;align-items:center;justify-content:center;color:#fff;font:13px/1.4 var(--sans)}
+#phv[hidden]{display:none}
+#phvImg{max-width:calc(100% - 120px);max-height:calc(100% - 120px);object-fit:contain}
+.phv-top{position:absolute;top:0;left:0;right:0;display:flex;gap:8px;align-items:center;padding:10px 12px}
+#phvCap{flex:1;min-width:0}
+#phvMsg{position:absolute;bottom:14px;left:16px;right:16px;text-align:center}#phvMsg.err{color:#ff8a80}
+#phv button{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:6px;padding:6px 10px;font:inherit;cursor:pointer;text-align:center}
+#phv button:hover{background:rgba(255,255,255,.22)}
+#phv button[hidden]{display:none}
+#phv .phv-nav{position:absolute;top:50%;transform:translateY(-50%);font-size:26px;line-height:1;padding:8px 14px}
+#phvP{left:10px}#phvN{right:10px}
+@media (max-width:700px){#phvImg{max-width:100%}#phv .phv-nav{top:auto;bottom:44px;transform:none}}
 </style>
 </head>
 <body>
@@ -120,6 +144,13 @@ body[data-role="view"] .edit-only,body[data-role="local"] .site-only,body:not([d
   </form>
 </div>
 <div id="map"></div>
+<div id="phv" hidden role="dialog" aria-label="Фото опоры">
+  <div class="phv-top"><span id="phvCap"></span><button type="button" id="phvDel" class="edit-only site-only">Удалить фото</button><button type="button" id="phvX" aria-label="Закрыть">✕</button></div>
+  <button type="button" id="phvP" class="phv-nav" aria-label="Предыдущее фото">‹</button>
+  <img id="phvImg" alt="">
+  <button type="button" id="phvN" class="phv-nav" aria-label="Следующее фото">›</button>
+  <div id="phvMsg" role="status"></div>
+</div>
 <aside id="side">
   <div>
     <h1>Наружное освещение г. Сортавала, этап 2</h1>
@@ -530,6 +561,7 @@ function polePopup(p){
      <label class="pp-k">Цвет опоры${colorField(p)}</label>
      <label class="pp-k">Примечание<textarea class="nt">${esc(p.note||"")}</textarea></label>
    </div>
+   <div class="ph-slot"></div>
    <div class="pp-k">${p.lat.toFixed(6)}, ${p.lon.toFixed(6)}</div>
    <div class="edit-only">
      <label class="chk pp-k"><input type="checkbox" class="lamp"${p.lamp!==false?" checked":""}> Опора освещения</label>
@@ -550,6 +582,7 @@ function polePopup(p){
   div.querySelector(".ln").title="Провести линию к этой опоре: затем щёлкните опору или ТП, от которой она идёт";
   div.querySelector(".ln").onclick=()=>{map.closePopup();if(mode!=="link")setMode("link");linkChild=p.id;render();msg("Щёлкните опору или ТП, от которой идёт линия к этой опоре.")};
   div.querySelector(".del").onclick=()=>{S.pts=S.pts.filter(x=>x!==p);map.closePopup();render()};
+  div.querySelector(".ph-slot").replaceWith(photoBlock("2:"+p.id,"Опора "+(p.name||"без номера"),[p.lat,p.lon]));
   return div;
 }
 function tpPopup(t){
@@ -761,7 +794,7 @@ $("bReset").hidden=!EMB.files.length;
 const REPO=(document.querySelector('meta[name="karta-repo"]')?.content||"").trim();
 const SITE=!!REPO&&/^https?:$/.test(location.protocol);
 const DATA_PATH="data/map.json", TOKEN_KEY="karta-sortavala-token", API="https://api.github.com";
-const ED={role:"local",token:"",login:"",sha:"",base:new Map(),baseLines:"[]",updated:"",by:""};
+const ED={role:"local",token:"",login:"",sha:"",branch:"",base:new Map(),baseLines:"[]",updated:"",by:""};
 const clean=p=>{const {link,linkAuto,linkDist,...r}=p;return r};
 function snapshot(){ED.base=new Map(S.pts.map(p=>[p.id,JSON.stringify(clean(p))]));ED.baseLines=JSON.stringify(S.lines)}
 function diff(){const cur=new Map(S.pts.map(p=>[p.id,JSON.stringify(clean(p))])),changed=[],deleted=[];
@@ -821,7 +854,7 @@ function findLL(lat,lon){
   let bd=Infinity,show=null;
   for(const p of S.pts){const d=dist(p.lat,p.lon);if(d<bd){bd=d;show=()=>openPopup([p.lat,p.lon],p.kind==="tp"?tpPopup(p):polePopup(p))}}
   try{if(NETS)for(const [arr,rock] of [[NETS.op1||[],false],[NETS.skal||[],true]])for(const q of arr){const d=dist(q.lat,q.lon);
-    if(d<bd){bd=d;show=()=>L.popup().setLatLng([q.lat,q.lon]).setContent(op1Popup(q,rock)).openOn(map)}}
+    if(d<bd){bd=d;show=()=>L.popup().setLatLng([q.lat,q.lon]).setContent(op1El(q,rock)).openOn(map)}}
     if(NETS)for(const t of NETS.op1tp||[]){const d=dist(t.lat,t.lon);
       if(d<bd){bd=d;show=()=>L.popup().setLatLng([t.lat,t.lon]).setContent(`<div class="pp-h">${esc(t.n)}</div><div class="pp-k">Координаты: ${t.lat.toFixed(6)}, ${t.lon.toFixed(6)}</div>`).openOn(map)}}}catch(e){}
   map.setView([lat,lon],Math.max(map.getZoom(),18));
@@ -891,7 +924,7 @@ async function openDoc(obj){ // данные карты из файла; заш�
     pass=await askPass(typed?"Пароль не подходит.":"");typed=true}} // сохранённый пароль не подошёл — просто окно ввода, без надписи «Пароль карты сменился» (просьба Marina 15.12.2026)
 async function setPassword(pass){ // новая соль и ключ; данные с сайта перешифровываются и сохраняются
   const d=diff();if(d.n||d.lines)throw new Error("сначала сохраните правки на сайт");
-  const rem=await fetchRemote(), nets=await fetchNets(); // инженерные сети расшифровываем, пока ключ ещё старый
+  const rem=await fetchRemote(), nets=await fetchNets(), phs=await fetchPhotosPlain(); // инженерные сети и список фото расшифровываем, пока ключ ещё старый
   const doc={updated:new Date().toISOString(),by:ED.login,pts:(rem.doc&&rem.doc.pts)||S.pts.map(clean),lines:(rem.doc&&rem.doc.lines)||S.lines};
   const salt=bytesB64(crypto.getRandomValues(new Uint8Array(16))),k={key:await deriveKey(pass,salt,PASS_ITER),salt,iter:PASS_ITER};
   const r=await gh(`/repos/${REPO}/contents/${DATA_PATH}`,{method:"PUT",headers:{"Content-Type":"application/json"},
@@ -899,7 +932,8 @@ async function setPassword(pass){ // новая соль и ключ; данны
   if(!r.ok)throw new Error("GitHub ответил "+r.status);
   ED.sha=(await r.json()).content.sha;Object.assign(CR,k,{enc:true,pass});keepPass(pass);
   $("bForget").hidden=false;$("bPass").textContent="Сменить пароль карты";applyDoc(doc);
-  if(nets)await putNets(nets,k)}
+  if(nets)await putNets(nets,k);
+  if(phs)await putPhotosPlain(phs,k)}
 let netsPending=null; // расшифрованные инженерные сети, если после смены пароля их не удалось сохранить
 async function fetchNets(){ // {sha,text}: инженерные сети из хранилища в открытом виде; null — файла нет
   const m=await gh(`/repos/${REPO}/contents/${NETS_PATH}`);
@@ -915,6 +949,136 @@ async function putNets(nets,k){
     if((r.status===409||r.status===422)&&attempt<2){const m=await gh(`/repos/${REPO}/contents/${NETS_PATH}`);if(m.ok)nets.sha=(await m.json()).sha;continue}
     netsPending=nets;throw new Error("пароль карты изменён, но инженерные сети перешифровать не удалось (GitHub ответил "+r.status+"). Не закрывая страницу, смените пароль ещё раз")}}
 async function gh(url,opt={}){return fetch(API+url,{cache:"no-store",...opt,headers:{Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28",Authorization:"Bearer "+ED.token,...(opt.headers||{})}})}
+/* ---------- фото опор (просьба Marina 15.12.2026) ----------
+   photos/<случайное имя>.bin — фото, уменьшенное в браузере до 1600 px по длинной стороне (JPEG; сведения о съёмке и GPS при этом не сохраняются)
+   и зашифрованное AES-GCM своим случайным ключом: 12 байт iv, затем шифртекст.
+   data/photos.json — список фото {"v":1,"p":{"2:<id опоры 2 этапа>"|"1:<id опоры 1 этапа>":[{f,k,d,by,w,h,ll}]}}: f — файл, k — ключ фото,
+   d — когда добавлено, by — кто, w×h — размер, ll — координаты опоры на момент добавления (чтобы перенести фото, если опоры перезальют из нового файла).
+   Список зашифрован паролем карты, как nets.json; при смене пароля перешифровывается только он, сами фото не трогаются.
+   Добавляют и удаляют фото редакторы (вошедшие с ключом GitHub): каждая правка — один коммит через Git Data API. Смотрят все, кто открыл карту.
+   В сообщениях коммитов нет номеров опор: история репозитория открыта. */
+const PHOTOS_PATH="data/photos.json", PHOTO_MAX=1600, PHOTO_Q=.8;
+let PH={v:1,p:{}},PH_IV=null,phPending=null;
+const normPh=o=>o&&o.p&&typeof o.p==="object"?o:{v:1,p:{}};
+const phList=key=>PH.p[key]||[];
+async function openPh(env){try{return normPh(await openNets(env))}catch(e){throw new Error("список фото не расшифровался: похоже, пароль карты сменился, обновите страницу")}}
+async function ghText(meta){return meta.content&&meta.encoding==="base64"?b64dec(meta.content):(await gh(`/repos/${REPO}/git/blobs/${meta.sha}`,{headers:{Accept:"application/vnd.github.raw+json"}})).text()}
+async function readPhotosAt(ref){ // список фото в версии ref репозитория (ветка или коммит), расшифрованный
+  const m=await gh(`/repos/${REPO}/contents/${PHOTOS_PATH}?ref=${encodeURIComponent(ref)}`);
+  if(m.status===404)return {v:1,p:{}};if(!m.ok)throw new Error("GitHub ответил "+m.status);
+  return openPh(JSON.parse(await ghText(await m.json())))}
+async function loadPhotos(){if(!SITE)return; // редактору — свежий список из репозитория, зрителю — с сайта
+  try{if(ED.role==="edit"&&ED.token&&ED.branch){PH=await readPhotosAt(ED.branch);PH_IV=null;return}
+    const r=await fetch(PHOTOS_PATH+"?t="+Date.now(),{cache:"no-store"});
+    if(r.status===404){PH={v:1,p:{}};PH_IV=null;return}if(!r.ok)return;
+    const env=await r.json();if(env.iv&&env.iv===PH_IV)return;
+    PH=await openPh(env);PH_IV=env.iv||null}
+  catch(e){console.warn("Фото не загрузились:",e)}}
+async function ghJ(url,opt){const r=await gh(url,opt);if(!r.ok)throw new Error("GitHub ответил "+r.status);return r.json()}
+const ghPost=(url,body)=>ghJ(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+async function commitPhotos(message,change,add=[],del=[]){ // add: [{path,b64}] новые файлы, del: [path]; change(idx) правит список фото
+  const R=`/repos/${REPO}/git`, files=[];
+  for(const a of add)files.push({path:a.path,mode:"100644",type:"blob",sha:(await ghPost(`${R}/blobs`,{content:a.b64,encoding:"base64"})).sha});
+  for(let attempt=0;;attempt++){
+    const head=(await ghJ(`${R}/ref/heads/${encodeURIComponent(ED.branch)}`)).object.sha;
+    const idx=await readPhotosAt(head), had=new Set(Object.values(idx.p).flat().map(e=>e.f));change(idx);
+    const ib=await ghPost(`${R}/blobs`,{content:b64enc(CR.enc?await encryptText(JSON.stringify(idx)):JSON.stringify(idx)+"\n"),encoding:"base64"});
+    const tree=await ghPost(`${R}/trees`,{base_tree:(await ghJ(`${R}/commits/${head}`)).tree.sha,
+      tree:[...files,...del.filter(f=>had.has(f)).map(path=>({path,mode:"100644",type:"blob",sha:null})),{path:PHOTOS_PATH,mode:"100644",type:"blob",sha:ib.sha}]});
+    const c=await ghPost(`${R}/commits`,{message,tree:tree.sha,parents:[head]});
+    const r=await gh(`${R}/refs/heads/${encodeURIComponent(ED.branch)}`,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({sha:c.sha,force:false})});
+    if(r.ok){PH=idx;PH_IV=null;return idx}
+    if((r.status===409||r.status===422)&&attempt<3)continue; // кто-то сохранил раньше: повторяем поверх его версии
+    throw new Error("GitHub ответил "+r.status)}}
+async function fetchPhotosPlain(){ // для смены пароля: {sha,text} списка фото в открытом виде; null — фото ещё нет
+  const m=await gh(`/repos/${REPO}/contents/${PHOTOS_PATH}`);
+  if(m.status===404)return phPending;if(!m.ok)throw new Error("GitHub ответил "+m.status);
+  const meta=await m.json();if(phPending)return {...phPending,sha:meta.sha};
+  return {sha:meta.sha,text:JSON.stringify(await openPh(JSON.parse(await ghText(meta))))}}
+async function putPhotosPlain(ph,k){
+  for(let attempt=0;;attempt++){
+    const r=await gh(`/repos/${REPO}/contents/${PHOTOS_PATH}`,{method:"PUT",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({message:`Фото опор: список перешифрован новым паролем (${ED.login})`,content:b64enc(await encryptText(ph.text,k)),...(ph.sha?{sha:ph.sha}:{})})});
+    if(r.ok){phPending=null;PH=normPh(JSON.parse(ph.text));PH_IV=null;return}
+    if((r.status===409||r.status===422)&&attempt<2){const m=await gh(`/repos/${REPO}/contents/${PHOTOS_PATH}`);if(m.ok)ph.sha=(await m.json()).sha;continue}
+    phPending=ph;throw new Error("пароль карты изменён, но список фото перешифровать не удалось (GitHub ответил "+r.status+"). Не закрывая страницу, смените пароль ещё раз")}}
+const phUrl=new Map(); // файл фото → обещание адреса расшифрованной картинки
+async function fetchPhoto(e){
+  let r=null;try{r=await fetch(e.f)}catch(err){}
+  if((!r||!r.ok)&&ED.role==="edit"&&ED.token)r=await gh(`/repos/${REPO}/contents/${e.f}`,{headers:{Accept:"application/vnd.github.raw+json"}}); // только что добавленное фото: на сайте его ещё нет
+  if(!r||!r.ok)throw new Error(r&&r.status===404?"wait":"фото не загрузилось");
+  const b=new Uint8Array(await r.arrayBuffer());
+  const key=await crypto.subtle.importKey("raw",b64Bytes(e.k),"AES-GCM",false,["decrypt"]);
+  return URL.createObjectURL(new Blob([await crypto.subtle.decrypt({name:"AES-GCM",iv:b.subarray(0,12)},key,b.subarray(12))],{type:"image/jpeg"}))}
+function photoUrl(e){let p=phUrl.get(e.f);if(!p){p=fetchPhoto(e);phUrl.set(e.f,p);p.catch(()=>phUrl.delete(e.f))}return p}
+async function shrinkPhoto(file){ // уменьшение и перекодирование в JPEG; поворот по EXIF браузер учитывает сам
+  let src,tmp="";
+  try{src=await createImageBitmap(file,{imageOrientation:"from-image"})}
+  catch(err){tmp=URL.createObjectURL(file);
+    src=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error(`файл «${file.name}» не открылся как картинка (нужен JPEG или PNG)`));i.src=tmp})}
+  try{const w0=src.naturalWidth||src.width,h0=src.naturalHeight||src.height,s=Math.min(1,PHOTO_MAX/Math.max(w0,h0)),w=Math.round(w0*s),h=Math.round(h0*s);
+    const c=document.createElement("canvas");c.width=w;c.height=h;const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,w,h);g.drawImage(src,0,0,w,h);
+    const blob=await new Promise(r=>c.toBlob(r,"image/jpeg",PHOTO_Q));if(!blob)throw new Error(`файл «${file.name}» не удалось уменьшить`);
+    return {blob,w,h}}
+  finally{if(tmp)URL.revokeObjectURL(tmp);if(src&&src.close)src.close()}}
+const randHex=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(x=>x.toString(16).padStart(2,"0")).join("");
+function popupUpdate(){const p=map._popup;if(p&&p.isOpen&&p.isOpen())p.update()}
+function photoBlock(key,label,ll){ // блок «Фото» в карточке опоры
+  const el=document.createElement("div");el.className="ph";el.dataset.key=key;el._label=label;el._ll=ll;
+  el.innerHTML=`<div class="ph-h"></div><div class="ph-list"></div><label class="ph-add edit-only site-only">+ Добавить фото<input type="file" accept="image/*" multiple></label><div class="ph-msg" role="status"></div>`;
+  const inp=el.querySelector("input");inp.onchange=()=>{const fs=[...inp.files];inp.value="";if(fs.length)addPhotos(el,fs)};
+  fillPh(el);return el}
+function fillPh(el){const list=phList(el.dataset.key), box=el.querySelector(".ph-list");
+  el.hidden=!SITE||(!list.length&&ED.role!=="edit");
+  el.querySelector(".ph-h").textContent=list.length?`Фото (${list.length})`:"Фото";
+  box.textContent="";
+  list.forEach((e,i)=>{const b=document.createElement("button");b.type="button";b.className="ph-t";b.title="Открыть фото";b.onclick=()=>openPhv(el,i);
+    const img=document.createElement("img");img.alt="Фото "+(i+1);b.append(img);box.append(b);
+    photoUrl(e).then(u=>{img.src=u}).catch(err=>{img.remove();const w=err.message==="wait";b.textContent=w?"…":"!";
+      b.title=w?"Фото ещё выкладывается на сайт, откройте карточку через минуту-две":"Фото не загрузилось"})});
+  popupUpdate()}
+function phSay(el,t,err){const m=el.querySelector(".ph-msg");m.textContent=t;m.classList.toggle("err",!!err);popupUpdate()}
+async function addPhotos(el,files){if(ED.role!=="edit")return;
+  const inp=el.querySelector("input");inp.disabled=true;
+  try{const add=[],ents=[];
+    for(const [i,f] of files.entries()){phSay(el,files.length>1?`Готовлю фото ${i+1} из ${files.length}…`:"Готовлю фото…");
+      const {blob,w,h}=await shrinkPhoto(f);
+      const k=crypto.getRandomValues(new Uint8Array(32)),iv=crypto.getRandomValues(new Uint8Array(12));
+      const key=await crypto.subtle.importKey("raw",k,"AES-GCM",false,["encrypt"]);
+      const ct=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv},key,await blob.arrayBuffer()));
+      const all=new Uint8Array(12+ct.length);all.set(iv);all.set(ct,12);
+      const path="photos/"+randHex(12)+".bin";
+      add.push({path,b64:bytesB64(all)});ents.push({f:path,k:bytesB64(k),d:new Date().toISOString(),by:ED.login,w,h,ll:el._ll});
+      phUrl.set(path,Promise.resolve(URL.createObjectURL(blob)))}
+    phSay(el,"Сохраняю на сайт…");
+    await commitPhotos(`Фото опор: добавлено ${ents.length} (${ED.login})`,idx=>{(idx.p[el.dataset.key]||(idx.p[el.dataset.key]=[])).push(...ents)},add);
+    fillPh(el);phSay(el,(ents.length>1?`Сохранено фото: ${ents.length}.`:"Фото сохранено.")+" Зрители увидят его через минуту-две.")}
+  catch(e){phSay(el,"Не удалось добавить фото: "+e.message+".",true)}
+  finally{inp.disabled=false}}
+// просмотр фото во весь экран: стрелки, Esc; редактор может удалить фото
+const PHV={el:null,i:0};
+function showPhv(i){const list=phList(PHV.el.dataset.key);if(!list.length)return closePhv();
+  PHV.i=(i+list.length)%list.length;const e=list[PHV.i],img=$("phvImg");
+  $("phvCap").textContent=`${PHV.el._label} · фото ${PHV.i+1} из ${list.length}`+(e.d?` · ${new Date(e.d).toLocaleDateString("ru-RU")}`:"")+(e.by?` · ${e.by}`:"");
+  $("phvP").hidden=$("phvN").hidden=list.length<2;$("phvMsg").textContent="";$("phvMsg").classList.remove("err");
+  const del=$("phvDel");del.dataset.armed="";del.textContent="Удалить фото";del.disabled=false;
+  img.removeAttribute("src");const f=e.f;
+  photoUrl(e).then(u=>{if(PHV.el&&phList(PHV.el.dataset.key)[PHV.i]?.f===f)img.src=u})
+    .catch(err=>{$("phvMsg").textContent=err.message==="wait"?"Фото ещё выкладывается на сайт, откройте его через минуту-две.":"Фото не загрузилось.";})}
+function openPhv(el,i){PHV.el=el;$("phv").hidden=false;showPhv(i);$("phvX").focus()}
+function closePhv(){$("phv").hidden=true;$("phvImg").removeAttribute("src");PHV.el=null}
+$("phvX").onclick=closePhv;$("phvP").onclick=()=>showPhv(PHV.i-1);$("phvN").onclick=()=>showPhv(PHV.i+1);
+$("phv").addEventListener("click",e=>{if(e.target.id==="phv")closePhv()});
+document.addEventListener("keydown",e=>{if($("phv").hidden)return;
+  if(e.key==="Escape")closePhv();else if(e.key==="ArrowLeft")showPhv(PHV.i-1);else if(e.key==="ArrowRight")showPhv(PHV.i+1);else return;
+  e.preventDefault();e.stopPropagation()},true);
+$("phvDel").onclick=async()=>{const b=$("phvDel"),el=PHV.el;if(!el||ED.role!=="edit")return;
+  if(b.dataset.armed!=="1"){b.dataset.armed="1";b.textContent="Точно удалить?";setTimeout(()=>{if(b.dataset.armed==="1"){b.dataset.armed="";b.textContent="Удалить фото"}},4000);return}
+  b.dataset.armed="";b.disabled=true;b.textContent="Удаляю…";
+  const key=el.dataset.key,f=phList(key)[PHV.i]?.f;
+  try{await commitPhotos(`Фото опор: удалено 1 (${ED.login})`,idx=>{const a=idx.p[key];if(!a)return;const j=a.findIndex(x=>x.f===f);if(j>=0)a.splice(j,1);if(!a.length)delete idx.p[key]},[],[f]);
+    fillPh(el);phSay(el,"Фото удалено.");if(phList(key).length)showPhv(PHV.i);else closePhv()}
+  catch(err){b.disabled=false;b.textContent="Удалить фото";$("phvMsg").textContent="Не удалось удалить: "+err.message+".";$("phvMsg").classList.add("err")}};
 /* ---------- инженерные сети ----------
    data/nets.json: трассы сетей из чертежа Н13-251, пересчитанные из местной системы координат чертежа по опорам и ТП карты
    (точность около 2–3 м): heat — теплосеть (слой «-Теплосеть_КИС»; из «32_Теплосеть» — только участки, которых нет в обследовании),
@@ -945,6 +1109,8 @@ function op1Popup(q,rock){const tp=/^\d+$/.test(q.tp)?"ТП №"+q.tp:q.tp;
   return `<div class="pp-h">${rock?"Опора (скальник)":"Опора"} ${esc(q.id)}</div>${q.no?`<div>Номер опоры: <b>${q.no}</b></div>`:""}<div>Источник питания: ${esc(tp)}</div>` // no — сквозной номер 1–592 установленных опор (Marina 10.12.2026)
     +`<div>Тип фундамента: ${rock?"":esc(q.f||"")}</div>` // «Совместный подвес» убран из карточки по просьбе Marina 09.12.2026
     +`${q.note?`<div>Примечание: ${esc(q.note)}</div>`:""}<div class="pp-k">Координаты: ${q.lat.toFixed(6)}, ${q.lon.toFixed(6)}</div>`}
+function op1El(q,rock){const d=document.createElement("div");d.innerHTML=op1Popup(q,rock); // карточка опоры 1 этапа с фото перед координатами
+  d.querySelector(".pp-k").before(photoBlock("1:"+q.id,"Опора "+q.id+(q.no?" (№ "+q.no+")":""),[q.lat,q.lon]));return d}
 let NETS=null,NETS_IV=null;
 async function openNets(env){ // расшифровка тем же паролем, что и карта; ключ берём готовый, если соль та же
   if(!isEnc(env))return env;if(!CR.pass)throw new Error("карта не открыта паролем");
@@ -984,11 +1150,11 @@ function drawOp1(){ // опоры и ТП из файла 03.11: участки 
       .addTo(gNets);}
   if(poles)for(const q of NETS.op1||[]){const dim=dimT(q.tp);
     L.circleMarker([q.lat,q.lon],{radius:4.5,color:OP1_EDGE,weight:1.2,fillColor:OP1_FILL,fillOpacity:dim?.25:1,opacity:dim?.3:1})
-      .on("click",e=>{L.DomEvent.stop(e);if(mode)return;pickSrc(null,q.tp);L.popup().setLatLng([q.lat,q.lon]).setContent(op1Popup(q,false)).openOn(map)})
+      .on("click",e=>{L.DomEvent.stop(e);if(mode)return;pickSrc(null,q.tp);L.popup().setLatLng([q.lat,q.lon]).setContent(op1El(q,false)).openOn(map)})
       .addTo(gNets);}
   if(skal)for(const q of NETS.skal||[])
     L.marker([q.lat,q.lon],{icon:SKAL_ICON,title:"Опора (скальник) "+q.id,opacity:dimT(q.tp)?.3:1})
-      .on("click",()=>{if(mode)return;pickSrc(null,q.tp);L.popup().setLatLng([q.lat,q.lon]).setContent(op1Popup(q,true)).openOn(map)})
+      .on("click",()=>{if(mode)return;pickSrc(null,q.tp);L.popup().setLatLng([q.lat,q.lon]).setContent(op1El(q,true)).openOn(map)})
       .addTo(gNets);
   if(!$("cTp").checked)return;
   for(const t of NETS.op1tp||[]){
@@ -1024,13 +1190,14 @@ async function login(token){
   ED.token=token;
   const u=await gh("/user");if(u.status===401)throw new Error("ключ не подходит или устарел");if(!u.ok)throw new Error("GitHub ответил "+u.status);
   const r=await gh(`/repos/${REPO}`);if(!r.ok)throw new Error("нет доступа к хранилищу карты");
-  if(!(await r.json()).permissions?.push)throw new Error("у этой учётной записи нет права правки. Попросите владельца карты добавить вас в редакторы");
+  const rj=await r.json();if(!rj.permissions?.push)throw new Error("у этой учётной записи нет права правки. Попросите владельца карты добавить вас в редакторы");
+  ED.branch=rj.default_branch||"main";
   ED.login=(await u.json()).login;try{localStorage.setItem(TOKEN_KEY,token)}catch(e){}
   setRole("edit");await reloadEditor();
 }
 async function reloadEditor(){const rem=await fetchRemote();ED.sha=rem.sha;
   if(rem.doc)applyDoc(rem.doc);else{snapshot();ED.base=new Map();accInfo()} // файла ещё нет: всё текущее будет записано при сохранении
-  updSave()}
+  updSave();loadPhotos()}
 function logout(){ED.token="";ED.login="";ED.sha="";try{localStorage.removeItem(TOKEN_KEY)}catch(e){}setRole("view");refreshView(true)}
 async function saveRemote(){
   const d=diff();if(!d.n&&!d.lines){msg("Изменений нет.");return}
@@ -1055,7 +1222,7 @@ async function saveRemote(){
   catch(e){msg("Не удалось сохранить: "+e.message+". Правки остались на этой странице, попробуйте ещё раз.",true);updSave()}
 }
 async function refreshView(first){
-  try{applyDoc(await loadPublic());if(first)fit();loadNets();if(first)msg(`На карте ${S.pts.filter(p=>p.kind==="pole").length} опор и ${S.pts.filter(p=>p.kind==="tp").length} ТП.`)}
+  try{applyDoc(await loadPublic());if(first)fit();loadNets();loadPhotos();if(first)msg(`На карте ${S.pts.filter(p=>p.kind==="pole").length} опор и ${S.pts.filter(p=>p.kind==="tp").length} ТП.`)}
   catch(e){if(first){loadEmbedded();render();histReset();fit();
     msg(EMB.files.length?"Не удалось загрузить актуальные данные, показаны данные из файла карты.":"Не удалось загрузить карту ("+e.message+"). Обновите страницу.",true)}}
 }
